@@ -118,10 +118,12 @@ Do not silently "clean up" these, they are existing behaviour:
   a BOM is present, otherwise it interprets the system code page. Without the BOM the publisher name
   `Hämmer Electronics` ends up as `HÃ¤mmer Electronics` in the installer on any machine whose code
   page is not Windows-1252. Keep the BOM and keep CRLF when editing that file.
-- **Inno Setup warns about the quick launch icon.** `PrivilegesRequired` defaults to `admin`, which
-  collides with `{userappdata}` in the quick launch entry. That line is limited to Windows 7 and
-  older via `OnlyBelowVersion: 0,6.1`, so it never applies in practice. The warning during the
-  compile is expected.
+- **No quick launch icon, and the compile has to stay warning-free.** The Inno Setup wizard template
+  creates a `quicklaunchicon` task pointing into `{userappdata}`, limited to Windows 7 and older via
+  `OnlyBelowVersion: 0,6.1`, so it never applied on a supported Windows. It did make every compile
+  warn that per-user areas are written in an admin install (`PrivilegesRequired` defaults to
+  `admin`), so both the task and the icon entry were removed after 1.0.8.0. A compile that prints a
+  warning means something was added back that does not belong.
 - **AppVeyor badge without CI in the repository.** `README.md` links an AppVeyor build that is
   configured outside of this repository. There is no `.github` folder and no pipeline file here.
 - **`src/GitInitHandler.sln.DotSettings`** is tracked and holds nothing but a ReSharper user
