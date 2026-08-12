@@ -11,7 +11,7 @@ standard input. That is the whole feature. The repository ships an Inno Setup in
 One solution `src/GitInitHandler.sln` with exactly one project:
 
 - `src/GitInitHandler/GitInitHandler.csproj`, `OutputType` `WinExe`, `UseWindowsForms`, target
-  `net9.0-windows`, `RuntimeIdentifiers` `win-x64`, application icon `Git.ico`. The only package
+  `net10.0-windows`, `RuntimeIdentifiers` `win-x64`, application icon `Git.ico`. The only package
   reference is `GitVersion.MsBuild`.
 
 Layout inside `src/GitInitHandler`:
@@ -38,7 +38,7 @@ installer, committed for every release).
 dotnet build src/GitInitHandler.sln -c Release
 ```
 
-- Single target framework `net9.0-windows`, no multi-targeting. `RuntimeIdentifiers` is
+- Single target framework `net10.0-windows`, no multi-targeting. `RuntimeIdentifiers` is
   `win-x64`, the publish in `build-setup-files.bat` uses that runtime identifier explicitly.
 - All build properties live directly in `src/GitInitHandler/GitInitHandler.csproj`. There is **no**
   `Directory.Build.props` in this repository.
