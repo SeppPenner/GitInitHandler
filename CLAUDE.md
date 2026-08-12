@@ -28,8 +28,8 @@ Repository root: `README.md` (the only user documentation, three sentences and t
 no test project, no `.github` folder, no `Updating.md`, no `HowToUse.md` and no screenshots.
 
 `Setup` holds three tracked files: `GitInitHandler-Setup.iss` (the Inno Setup script),
-`build-setup-files.bat` (cleans `bin` and `obj` below `src`, publishes into
-`src/GitInitHandler/bin/publish`, deletes the `*.pdb`) and `GitInitHandler-Setup.exe` (the built
+`build-setup-files.bat` (cleans `bin` and `obj` below `src`, publishes self contained for `win-x64`
+into `src/GitInitHandler/bin/publish`, deletes the `*.pdb`) and `GitInitHandler-Setup.exe` (the built
 installer, committed for every release).
 
 ## Build
@@ -38,8 +38,11 @@ installer, committed for every release).
 dotnet build src/GitInitHandler.sln -c Release
 ```
 
-- Single target framework `net10.0-windows`, no multi-targeting. `RuntimeIdentifiers` is
-  `win-x64`, the publish in `build-setup-files.bat` uses that runtime identifier explicitly.
+- Single target framework `net10.0-windows`, no multi-targeting. `RuntimeIdentifiers` is `win-x64`,
+  the publish in `build-setup-files.bat` uses that runtime identifier explicitly and passes
+  `--self-contained true`, so the installer does not need a .NET runtime on the target machine. Tell
+  the two apart by the `runtimeconfig.json` of a publish: `includedFrameworks` is self contained,
+  `frameworks` is framework-dependent.
 - All build properties live directly in `src/GitInitHandler/GitInitHandler.csproj`. There is **no**
   `Directory.Build.props` in this repository.
 - `TreatWarningsAsErrors` is enabled, so every warning breaks the build, NuGet warnings (`NU****`)
