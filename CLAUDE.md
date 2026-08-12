@@ -83,10 +83,10 @@ Follow the surrounding code, it is consistent throughout every file:
 Do not silently "clean up" these, they are existing behaviour:
 
 - **No console, therefore no console output.** The project is a `WinExe` with `UseWindowsForms`, so a
-  run from Explorer has no console attached. The `catch` block in `Program.cs` still uses
-  `Console.WriteLine` and `Console.ReadKey`, which means an error message is written nowhere and
-  `Console.ReadKey` throws `InvalidOperationException` on top of the original exception. That is a
-  defect, not a feature, and it is the next thing to fix here.
+  run from Explorer has no console attached. `Console.WriteLine` goes nowhere and `Console.ReadKey`
+  throws `InvalidOperationException` on top of the original exception, which is why `ShowError` uses
+  `MessageBox.Show`. Do not "simplify" that back to `Console`. `MessageBox` needs no using
+  directive here, the WinForms SDK adds `System.Windows.Forms` to the implicit usings.
 - **The started `cmd.exe` is not waited for and not checked.** `Main` writes one line into the
   redirected standard input and returns, which closes the stream and makes `cmd.exe` exit after the
   command. Nothing checks whether `git` exists on the machine, what `git init` printed or which exit
@@ -96,9 +96,10 @@ Do not silently "clean up" these, they are existing behaviour:
 - **`git init` in an existing repository is harmless.** Git answers
   `Reinitialized existing Git repository`, nothing is lost. The application does not check for an
   existing `.git` folder.
-- **A dropped folder ends up one level too high.** `Main` runs `Path.GetDirectoryName` over
-  `args[0]` unconditionally, and for a folder that returns its *parent*. Dropping a folder therefore
-  initializes the repository above it. `README.md` only documents dropping a file, which works.
+- **A dropped folder is handled separately from a dropped file.** `Path.GetDirectoryName` returns the
+  *parent* of a folder, which would create the repository one level too high. `GetRepositoryFolder`
+  therefore checks `Directory.Exists` first and only falls back to `Path.GetDirectoryName` for a
+  file. Both cases are needed, both can be dropped onto the executable.
 - **Only `args[0]` is used.** Dropping several files at once initializes the folder of the first one
   and ignores the rest. Since all dropped files usually come from the same folder, that is the
   intended shortcut.

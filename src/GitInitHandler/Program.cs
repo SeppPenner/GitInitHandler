@@ -27,13 +27,14 @@ public static class Program
                 return;
             }
 
-            var path = Path.GetDirectoryName(args[0]);
-            var process = new Process();
+            var path = GetRepositoryFolder(args[0]);
 
-            if (path == null)
+            if (string.IsNullOrWhiteSpace(path))
             {
                 return;
             }
+
+            var process = new Process();
 
             var startInfo = new ProcessStartInfo
             {
@@ -48,6 +49,7 @@ public static class Program
             process.Start();
 
             using var writer = process.StandardInput;
+
             if (!writer.BaseStream.CanWrite)
             {
                 return;
@@ -57,8 +59,36 @@ public static class Program
         }
         catch (Exception ex)
         {
-            Console.WriteLine(ex.ToString());
-            Console.ReadKey();
+            ShowError(ex);
         }
+    }
+
+    /// <summary>
+    /// Gets the folder the repository is initialized in.
+    /// </summary>
+    /// <param name="droppedPath">The file or folder path that was dropped onto the executable.</param>
+    /// <returns>The folder to run the command in, or <c>null</c> if it can not be determined.</returns>
+    private static string? GetRepositoryFolder(string droppedPath)
+    {
+        // A dropped folder is the target itself. Path.GetDirectoryName would return its parent and
+        // the repository would end up one level too high.
+        if (Directory.Exists(droppedPath))
+        {
+            return droppedPath;
+        }
+
+        return Path.GetDirectoryName(droppedPath);
+    }
+
+    /// <summary>
+    /// Shows the given exception to the user.
+    /// </summary>
+    /// <param name="ex">The exception to show.</param>
+    private static void ShowError(Exception ex)
+    {
+        // The application is a WinExe, a run from the Explorer has no console attached. Writing to
+        // the console would go nowhere and Console.ReadKey would throw on top of the exception.
+        var text = $"{ex.Message}{Environment.NewLine}{Environment.NewLine}{ex.StackTrace}";
+        MessageBox.Show(text, "GitInitHandler", MessageBoxButtons.OK, MessageBoxIcon.Error);
     }
 }
