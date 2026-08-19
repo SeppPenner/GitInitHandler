@@ -30,7 +30,7 @@ no test project, no `.github` folder, no `Updating.md`, no `HowToUse.md` and no 
 `Setup` holds three tracked files: `GitInitHandler-Setup.iss` (the Inno Setup script),
 `build-setup-files.bat` (cleans `bin` and `obj` below `src`, publishes self contained for `win-x64`
 into `src/GitInitHandler/bin/publish`, deletes the `*.pdb`) and `GitInitHandler-Setup.exe` (the built
-installer, committed for every release).
+installer, not tracked, it hangs on the GitHub release of its version tag).
 
 ## Build
 
@@ -106,9 +106,10 @@ Do not silently "clean up" these, they are existing behaviour:
 - **Only `args[0]` is used.** Dropping several files at once initializes the folder of the first one
   and ignores the rest. Since all dropped files usually come from the same folder, that is the
   intended shortcut.
-- **The tracked installer needs `git add -f`.** `.gitignore` excludes `*.exe`, and
-  `Setup/GitInitHandler-Setup.exe` is tracked anyway. It stays tracked because it is the download of
-  the release. Every release commits the newly built installer with `git add -f`.
+- **The installer is the download of the release, not a tracked file.** `.gitignore` excludes
+  `*.exe`, and up to and including 1.0.8 `Setup/GitInitHandler-Setup.exe` was tracked anyway, added
+  with `git add -f` for every release. It hangs on the GitHub release of its version tag now, do not
+  add it back.
 - **`src/Git.ico` is an unused duplicate.** It is byte for byte identical to
   `src/GitInitHandler/Git.ico`, and only the copy inside the project is referenced, by
   `ApplicationIcon` in the `.csproj` and by `SetupIconFile` in the `.iss`. The same holds for
@@ -146,15 +147,32 @@ Do not silently "clean up" these, they are existing behaviour:
    into the shipped executable.
 4. Run `Setup/build-setup-files.bat`, then compile the installer with
    `"C:\Program Files (x86)\Inno Setup 6\ISCC.exe" Setup\GitInitHandler-Setup.iss`.
-5. `git add -f Setup/GitInitHandler-Setup.exe` and commit it as `Updated setup.`, the message every
-   earlier release used for this step.
-6. Push the commits and the tag.
+5. Push the commits and the tag.
+6. Attach `Setup/GitInitHandler-Setup.exe` to the GitHub release of that tag. **Never commit the
+   installer.** `Setup/` is the `OutputDir` of the Inno Setup script, so the file lands there during
+   the build and `.gitignore` covers it afterwards.
 
 The version in the `Changelog.md` has four parts (`1.0.8.0`), the tag has three (`1.0.8`).
 
 On a machine with `NoDefaultCurrentDirectoryInExePath` set, `cmd` does not search the current
 directory for executables. The batch file then has to be started as `call .\build-setup-files.bat`
 from within the `Setup` folder, because its own `cd ..\src` is relative to the start directory.
+
+For step 6 there is no `gh` on this machine. The GitHub API does the job, with the token that
+`git push` already uses, so nothing has to be stored anywhere:
+
+```bash
+c=$(printf "protocol=https\nhost=github.com\n\n" | git credential fill)
+tok=$(printf "%s" "$c" | grep '^password=' | cut -d= -f2-)
+id=$(curl -s -X POST -H "Authorization: Bearer $tok" \
+  https://api.github.com/repos/SeppPenner/GitInitHandler/releases \
+  -d '{"tag_name":"1.0.9","name":"1.0.9"}' | grep -m1 '"id"' | tr -dc 0-9)
+curl -s -X POST -H "Authorization: Bearer $tok" -H "Content-Type: application/octet-stream" \
+  --data-binary @Setup/GitInitHandler-Setup.exe \
+  "https://uploads.github.com/repos/SeppPenner/GitInitHandler/releases/$id/assets?name=GitInitHandler-Setup.exe"
+```
+
+Never print that token, and never write it into a file.
 
 ## Git
 
